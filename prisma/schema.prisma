@@ -1,0 +1,59 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum ReservationStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+}
+
+model Restaurant {
+  id          String   @id @default(uuid())
+  name        String
+  openingTime DateTime @db.Time
+  closingTime DateTime @db.Time
+  createdAt   DateTime @default(now())
+  tables      Table[]
+  reservations Reservation[]
+
+  @@map("restaurants")
+}
+
+model Table {
+  id           String       @id @default(uuid())
+  tableNumber  Int
+  capacity     Int
+  restaurantId String
+  restaurant   Restaurant   @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  reservations Reservation[]
+
+  @@unique([tableNumber, restaurantId])
+  @@map("tables")
+}
+
+model Reservation {
+  id           String           @id @default(uuid())
+  customerName String
+  phone        String
+  partySize    Int
+  startTime    DateTime
+  endTime      DateTime
+  status       ReservationStatus @default(PENDING)
+  tableId      String
+  table        Table            @relation(fields: [tableId], references: [id], onDelete: Cascade)
+  restaurantId String
+  restaurant   Restaurant       @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  createdAt    DateTime         @default(now())
+
+  @@map("reservations")
+}
+
